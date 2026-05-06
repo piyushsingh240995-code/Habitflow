@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['displayName', 'fitnessLevel']) &&
+             data.keys().size() <= 6 &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             data.fitnessLevel in ['Beginner', 'Intermediate', 'Advanced'];
+    }
+
+    function isValidHabit(data) {
+      return data.keys().hasAll(['name', 'frequency', 'category']) &&
+             data.keys().size() <= 10 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.frequency in ['daily', 'weekly', 'custom'] &&
+             data.category in ['fitness', 'productivity', 'discipline'];
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['title', 'status', 'priority']) &&
+             data.keys().size() <= 8 &&
+             data.title is string && data.title.size() <= 500 &&
+             data.status in ['pending', 'completed'] &&
+             data.priority in ['low', 'medium', 'high'];
+    }
+
+    function isValidWorkout(data) {
+      return data.keys().hasAll(['name', 'type']) &&
+             data.keys().size() <= 10 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.type in ['Home', 'Gym'];
+    }
+
+    function isValidTrainingSession(data) {
+      return data.keys().hasAll(['technique', 'level', 'duration']) &&
+             data.keys().size() <= 8 &&
+             data.technique is string && data.technique.size() <= 200 &&
+             data.level in ['Beginner', 'Intermediate', 'Advanced'] &&
+             data.duration is number;
+    }
+
+    function isValidReminder(data) {
+      return data.keys().hasAll(['title', 'type', 'recurrence', 'time', 'enabled']) &&
+             data.keys().size() <= 10 &&
+             data.title is string && data.title.size() <= 200 &&
+             data.type in ['habit', 'task', 'workout'] &&
+             data.recurrence in ['daily', 'weekly', 'custom'] &&
+             data.time is string &&
+             data.enabled is bool;
+    }
+
+    // 1. User Profile
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming());
+
+      // Sub-collections
+      match /habits/{habitId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(habitId) && isValidHabit(incoming());
+        allow update: if isOwner(userId) && isValidHabit(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /tasks/{taskId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) && isValidTask(incoming());
+        allow update: if isOwner(userId) && isValidTask(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /workouts/{workoutId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(workoutId) && isValidWorkout(incoming());
+        allow update: if isOwner(userId) && isValidWorkout(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /trainingSessions/{sessionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(sessionId) && isValidTrainingSession(incoming());
+        allow update: if isOwner(userId) && isValidTrainingSession(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /reminders/{reminderId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reminderId) && isValidReminder(incoming());
+        allow update: if isOwner(userId) && isValidReminder(incoming());
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

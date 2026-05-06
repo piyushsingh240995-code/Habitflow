@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User preferences and goals",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "fitnessLevel": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "goals": { "type": "array", "items": { "type": "string" } },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "timezone": { "type": "string" }
+      },
+      "required": ["displayName", "fitnessLevel"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "A recurring habit to track",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "custom"] },
+        "category": { "type": "string", "enum": ["fitness", "productivity", "discipline"] },
+        "currentStreak": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "lastCompletedDate": { "type": "string", "format": "date" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "frequency", "category"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A one-time or scheduled task",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "deadline": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "priority"]
+    },
+    "Workout": {
+      "title": "Workout Plan",
+      "description": "A set of exercises",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["Home", "Gym"] },
+        "exercises": { "type": "array", "items": { "type": "object" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type"]
+    },
+    "TrainingSession": {
+      "title": "Martial Arts Training",
+      "description": "Kung Fu practice sessions",
+      "type": "object",
+      "properties": {
+        "technique": { "type": "string" },
+        "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "duration": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["technique", "level", "duration"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Smart reminders for habits/tasks",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["habit", "task", "workout"] },
+        "recurrence": { "type": "string", "enum": ["daily", "weekly", "custom"] },
+        "time": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "recurrence", "time", "enabled"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Individual user settings"
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": "Habit",
+      "description": "User's recurring habits"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "User's tasks and to-dos"
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": "Workout",
+      "description": "User's workout plans"
+    },
+    "/users/{userId}/trainingSessions/{sessionId}": {
+      "schema": "TrainingSession",
+      "description": "User's martial arts training logs"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": "Reminder",
+      "description": "User's custom alerts"
+    }
+  }
+}
