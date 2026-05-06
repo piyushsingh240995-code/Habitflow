@@ -6,13 +6,21 @@ import { handleFirestoreError, OperationType, cn } from '../lib/utils';
 import { Dumbbell, Sword, Plus, Timer, History, Play, Trash2, X, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { format } from 'date-fns';
+import { useLanguage } from '../hooks/useLanguage';
 
 export default function WorkoutScreen() {
+  const { t } = useLanguage();
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
   const [activeTab, setActiveTab] = useState<'plans' | 'logs'>('plans');
   const [isAddingPlan, setIsAddingPlan] = useState(false);
   const [isAddingLog, setIsAddingLog] = useState(false);
+
+  // Form states for plan
+  const [planName, setPlanName] = useState('');
+  const [planType, setPlanType] = useState<'Home' | 'Gym'>('Home');
+  const [exercises, setExercises] = useState<{name: string, sets: number, reps: number}[]>([]);
+  const [currentExName, setCurrentExName] = useState('');
 
   // Form states for log
   const [logTechnique, setLogTechnique] = useState('');
@@ -36,6 +44,39 @@ export default function WorkoutScreen() {
       unsubSessions();
     };
   }, []);
+
+  const addExercise = () => {
+    if (!currentExName.trim()) return;
+    setExercises([...exercises, { name: currentExName, sets: 3, reps: 10 }]);
+    setCurrentExName('');
+  };
+
+  const createWorkoutPlan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!planName.trim() || exercises.length === 0 || !auth.currentUser) return;
+    try {
+      await addDoc(collection(db, 'users', auth.currentUser.uid, 'workouts'), {
+        name: planName,
+        type: planType,
+        exercises: exercises.map(ex => ({ ...ex, difficulty: FitnessLevel.Intermediate })),
+        createdAt: new Date().toISOString()
+      });
+      setIsAddingPlan(false);
+      setPlanName('');
+      setExercises([]);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, 'workouts');
+    }
+  };
+
+  const deletePlan = async (id: string) => {
+    if (!auth.currentUser) return;
+    try {
+      await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'workouts', id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `workouts/${id}`);
+    }
+  };
 
   const addLog = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,9 +149,14 @@ export default function WorkoutScreen() {
                     <div key={plan.id} className="bg-[#141414] border border-gray-800 p-8 rounded-[32px] hover:border-orange-600/30 transition-colors group">
                       <div className="flex justify-between items-start mb-6">
                         <h3 className="text-2xl font-black italic uppercase tracking-tighter">{plan.name}</h3>
-                        <span className="text-[10px] font-black uppercase px-3 py-1 bg-black rounded-full border border-gray-800">
-                          {plan.type}
-                        </span>
+                        <div className="flex gap-2">
+                          <span className="text-[10px] font-black uppercase px-3 py-1 bg-black rounded-full border border-gray-800">
+                            {plan.type}
+                          </span>
+                          <button onClick={() => deletePlan(plan.id)} className="text-gray-700 hover:text-red-500">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
                       <div className="space-y-4 mb-8">
                         {plan.exercises?.slice(0, 3).map((ex, i) => (
@@ -123,8 +169,19 @@ export default function WorkoutScreen() {
                           <p className="text-[10px] uppercase font-bold text-gray-600">+ {plan.exercises.length - 3} more exercises</p>
                         )}
                       </div>
-                      <button className="w-full flex items-center justify-center gap-2 py-4 bg-gray-800 group-hover:bg-orange-600 text-white rounded-2xl font-black uppercase transition-all">
-                        <Play size={18} fill="white" /> Start Session
+                      <button 
+                        onClick={() => {
+                          addDoc(collection(db, 'users', auth.currentUser!.uid, 'trainingSessions'), {
+                            technique: plan.name,
+                            level: FitnessLevel.Intermediate,
+                            duration: 30,
+                            date: new Date().toISOString()
+                          });
+                          setActiveTab('logs');
+                        }}
+                        className="w-full flex items-center justify-center gap-2 py-4 bg-gray-800 group-hover:bg-orange-600 text-white rounded-2xl font-black uppercase transition-all"
+                      >
+                        <Play size={18} fill="white" /> {t.start_training}
                       </button>
                     </div>
                  ))
@@ -254,7 +311,7 @@ export default function WorkoutScreen() {
               initial={{ scale: 0.9, y: 20, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.9, y: 20, opacity: 0 }}
-              className="bg-[#141414] border border-gray-800 w-full max-w-lg rounded-[48px] p-10 space-y-10"
+              className="bg-[#141414] border border-gray-800 w-full max-w-xl rounded-[48px] p-10 space-y-8 overflow-y-auto max-h-[90vh]"
             >
               <div className="flex justify-between items-center">
                 <h2 className="text-3xl font-black italic uppercase tracking-tighter">Naya Workout Plan</h2>
@@ -262,8 +319,75 @@ export default function WorkoutScreen() {
                   <X />
                 </button>
               </div>
-              <p className="text-gray-500 italic">Bhai, is feature pe kaam chal raha hai. Jald hi aap exercises bhi add kar paoge!</p>
-              <button onClick={() => setIsAddingPlan(false)} className="w-full py-6 bg-white text-black rounded-3xl font-black uppercase">Samajh Gaya</button>
+
+              <form onSubmit={createWorkoutPlan} className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-xs font-black uppercase text-gray-500 tracking-widest pl-2">Plan Name</label>
+                  <input 
+                    value={planName}
+                    onChange={(e) => setPlanName(e.target.value)}
+                    placeholder="E.g. Chest Day, Home Cardio"
+                    className="w-full bg-black border border-gray-800 p-4 rounded-2xl font-bold focus:border-orange-600 outline-none"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-black uppercase text-gray-500 tracking-widest pl-2">Type</label>
+                  <div className="flex gap-4">
+                    {['Home', 'Gym'].map(t => (
+                      <button 
+                        key={t}
+                        type="button"
+                        onClick={() => setPlanType(t as any)}
+                        className={cn(
+                          "flex-1 py-3 rounded-2xl font-bold uppercase transition-all border",
+                          planType === t ? "bg-white text-black border-white" : "bg-black text-gray-500 border-gray-800"
+                        )}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <label className="text-xs font-black uppercase text-gray-500 tracking-widest pl-2">Exercises ({exercises.length})</label>
+                  <div className="flex gap-2">
+                    <input 
+                      value={currentExName}
+                      onChange={(e) => setCurrentExName(e.target.value)}
+                      placeholder="Ex: Pushups"
+                      className="flex-1 bg-black border border-gray-800 p-4 rounded-2xl font-medium focus:border-white outline-none"
+                    />
+                    <button 
+                      type="button" 
+                      onClick={addExercise}
+                      className="bg-white text-black px-6 rounded-2xl font-black"
+                    >
+                      +
+                    </button>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    {exercises.map((ex, i) => (
+                      <div key={i} className="flex items-center justify-between p-4 bg-black border border-gray-900 rounded-2xl">
+                        <span className="font-bold">{ex.name}</span>
+                        <div className="flex gap-4 text-xs font-mono text-gray-500">
+                          <span>{ex.sets} sets</span>
+                          <span>{ex.reps} reps</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button 
+                  type="submit" 
+                  className="w-full py-6 bg-orange-600 text-white rounded-3xl font-black uppercase tracking-widest hover:scale-[1.02] transition-transform"
+                >
+                  Save Workout Plan
+                </button>
+              </form>
             </motion.div>
           </div>
         )}

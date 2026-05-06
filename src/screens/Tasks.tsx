@@ -5,8 +5,10 @@ import { Task, TaskPriority, TaskStatus } from '../types';
 import { handleFirestoreError, OperationType, cn } from '../lib/utils';
 import { Plus, Trash2, CheckCircle2, Circle, AlertCircle, Clock, Filter, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useLanguage } from '../hooks/useLanguage';
 
 export default function Tasks() {
+  const { t } = useLanguage();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');

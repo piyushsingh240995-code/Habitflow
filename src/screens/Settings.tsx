@@ -5,8 +5,10 @@ import { UserProfile, FitnessLevel } from '../types';
 import { handleFirestoreError, OperationType, cn } from '../lib/utils';
 import { User, LogOut, Moon, Sun, Bell, Globe, Shield, Save, Check, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useLanguage } from '../hooks/useLanguage';
 
 export default function SettingsScreen() {
+  const { t } = useLanguage();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
@@ -43,14 +45,14 @@ export default function SettingsScreen() {
     <div className="max-w-4xl mx-auto space-y-12">
       <header className="flex justify-between items-center">
         <div>
-          <h1 className="text-4xl font-black italic tracking-tighter uppercase text-white">Settings</h1>
+          <h1 className="text-4xl font-black italic tracking-tighter uppercase text-white">{t.settings}</h1>
           <p className="text-gray-500 font-medium tracking-tight">Apni duniya apne hisaab se set karo, bhai.</p>
         </div>
         <button 
           onClick={logout}
           className="flex items-center gap-2 px-6 py-3 bg-red-600/10 text-red-500 border border-red-500/20 rounded-full font-bold hover:bg-red-500 hover:text-white transition-all"
         >
-          <LogOut size={18} /> Logout
+          <LogOut size={18} /> {t.logout}
         </button>
       </header>
 
@@ -102,7 +104,7 @@ export default function SettingsScreen() {
                    />
                  </div>
                  <div className="space-y-3">
-                   <label className="text-[10px] font-black uppercase text-gray-500 tracking-widest pl-2">Fitness Experience</label>
+                   <label className="text-[10px] font-black uppercase text-gray-500 tracking-widest pl-2">{t.fitness_level}</label>
                    <div className="grid grid-cols-3 gap-3">
                       {Object.values(FitnessLevel).map(v => (
                         <button
@@ -158,7 +160,7 @@ export default function SettingsScreen() {
                     <div className="flex items-center gap-3">
                        <Globe size={18} className="text-gray-400" />
                        <div>
-                          <p className="font-bold">App Language</p>
+                          <p className="font-bold">{t.language}</p>
                           <p className="text-[10px] uppercase font-bold text-orange-600">{profile.language || 'Hinglish'}</p>
                        </div>
                     </div>
@@ -205,7 +207,7 @@ export default function SettingsScreen() {
             <div className="w-5 h-5 bg-green-500 rounded-full flex items-center justify-center">
               <Check size={12} className="text-white" />
             </div>
-            Sab Safe Hai! (Saved)
+            {t.save_success}
           </motion.div>
         )}
       </AnimatePresence>

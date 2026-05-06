@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { collection, query, onSnapshot } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { Habit, TrainingSession } from '../types';
+import { useLanguage } from '../hooks/useLanguage';
 import { 
   BarChart, 
   Bar, 
@@ -19,6 +20,7 @@ import { Activity, Flame, TrendingUp, Trophy } from 'lucide-react';
 import { format, subDays, startOfDay } from 'date-fns';
 
 export default function Analytics() {
+  const { t } = useLanguage();
   const [habits, setHabits] = useState<Habit[]>([]);
   const [sessions, setSessions] = useState<TrainingSession[]>([]);
 
@@ -68,7 +70,7 @@ export default function Analytics() {
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { label: 'Longest Streak', value: Math.max(0, ...habits.map(h => h.longestStreak)), icon: Flame, color: 'text-orange-600' },
+          { label: t.max_streak, value: Math.max(0, ...habits.map(h => h.longestStreak)), icon: Flame, color: 'text-orange-600' },
           { label: 'Avg Training', value: sessions.length > 0 ? (sessions.reduce((a, b) => a + b.duration, 0) / sessions.length).toFixed(0) + 'm' : '0m', icon: Activity, color: 'text-blue-500' },
           { label: 'Tasks Done', value: '42', icon: Trophy, color: 'text-yellow-600' },
           { label: 'Total Sessions', value: sessions.length, icon: TrendingUp, color: 'text-green-500' }

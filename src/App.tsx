@@ -11,7 +11,8 @@ import {
   Settings, 
   Sword, 
   Trophy,
-  LogIn
+  LogIn,
+  Bell
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
@@ -23,6 +24,7 @@ import Tasks from './screens/Tasks';
 import Workout from './screens/Workout';
 import Analytics from './screens/Analytics';
 import SettingsScreen from './screens/Settings';
+import Reminders from './screens/Reminders';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -91,6 +93,7 @@ export default function App() {
             <Route path="/habits" element={<Habits />} />
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/workout" element={<Workout />} />
+            <Route path="/reminders" element={<Reminders />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/settings" element={<SettingsScreen />} />
           </Routes>
@@ -127,6 +130,7 @@ function Navigation() {
     { path: '/habits', label: 'Habits', icon: CheckCircle2 },
     { path: '/tasks', label: 'Tasks', icon: ListTodo },
     { path: '/workout', label: 'Workout', icon: Dumbbell },
+    { path: '/reminders', label: 'Reminders', icon: Bell },
     { path: '/analytics', label: 'Analytics', icon: BarChart3 },
     { path: '/settings', label: 'Settings', icon: Settings },
   ];

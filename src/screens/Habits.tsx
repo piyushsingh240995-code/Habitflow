@@ -5,8 +5,10 @@ import { Habit, HabitCategory, Frequency } from '../types';
 import { handleFirestoreError, OperationType, cn } from '../lib/utils';
 import { Flame, Plus, Trash2, X, Trophy, Activity, Brain, Shield } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useLanguage } from '../hooks/useLanguage';
 
 export default function Habits() {
+  const { t } = useLanguage();
   const [habits, setHabits] = useState<Habit[]>([]);
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
@@ -45,7 +47,7 @@ export default function Habits() {
   };
 
   const deleteHabit = async (id: string) => {
-    if (!auth.currentUser || !confirm('Delete karu kya? Streak gayab ho jayegi!')) return;
+    if (!auth.currentUser || !confirm(t.delete_confirm)) return;
     try {
       await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'habits', id));
     } catch (err) {
@@ -63,14 +65,14 @@ export default function Habits() {
     <div className="max-w-4xl mx-auto space-y-8">
       <header className="flex justify-between items-center">
         <div>
-          <h1 className="text-4xl font-black italic tracking-tighter uppercase">Habit Tracker</h1>
-          <p className="text-gray-500 font-medium tracking-tight">Consistency hi asli power hai bhai.</p>
+          <h1 className="text-4xl font-black italic tracking-tighter uppercase">{t.add_habit.split(' ')[1]} Tracker</h1>
+          <p className="text-gray-500 font-medium tracking-tight">{t.consistency_power}</p>
         </div>
         <button 
           onClick={() => setIsAdding(true)}
           className="flex items-center gap-2 px-6 py-3 bg-white text-black rounded-full font-bold hover:scale-105 transition-transform"
         >
-          <Plus size={20} /> Naya Habit
+          <Plus size={20} /> {t.add_habit}
         </button>
       </header>
 
@@ -134,7 +136,7 @@ export default function Habits() {
               className="bg-[#141414] border border-gray-800 w-full max-w-md rounded-[40px] p-8 space-y-8"
             >
               <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-black italic uppercase tracking-tighter">Naya Habit Setup</h2>
+                <h2 className="text-2xl font-black italic uppercase tracking-tighter">{t.add_habit}</h2>
                 <button onClick={() => setIsAdding(false)} className="p-2 hover:bg-gray-800 rounded-full">
                   <X />
                 </button>
@@ -142,7 +144,7 @@ export default function Habits() {
 
               <form onSubmit={addHabit} className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-gray-500 tracking-widest pl-2">Naam (Habit Name)</label>
+                  <label className="text-[10px] font-black uppercase text-gray-500 tracking-widest pl-2">{t.habit_name}</label>
                   <input 
                     autoFocus
                     value={newName}
@@ -183,7 +185,7 @@ export default function Habits() {
                   type="submit"
                   className="w-full py-4 bg-orange-600 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-orange-500"
                 >
-                  Sab Set Hai, Create Karo!
+                  {t.save}
                 </button>
               </form>
             </motion.div>
